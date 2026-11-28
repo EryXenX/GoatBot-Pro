@@ -13,3 +13,6 @@ database/data/*.sqlite-journal
 # E2EE device store and debug frame dumps written at runtime.
 .nexca/
 outbound_frames.log
+
+# Supervisor pid lock written by index.js at boot.
+.bot.pid
