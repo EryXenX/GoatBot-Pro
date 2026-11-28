@@ -568,8 +568,18 @@ async function startBot(_0x3cad9e) {
     var _0x11ae53 = fs.readFileSync(_0x41cca2, 'utf8');
     var _0x372cb5 = JSON.parse(_0x11ae53);
     log.success("APPSTATE", "Appstate Verified Successfully.");
-  } catch {
-    return log.warn('APPSTATE', "Appstate Cookie Not Found.");
+  } catch (e) {
+    // A fresh clone ships account.txt holding placeholder text, so "not found"
+    // would be misleading: the file is right there, it just has no cookies yet.
+    const where = path.join(process.cwd(), "account.txt");
+    if (e instanceof SyntaxError) {
+      log.warn("APPSTATE", `No cookies yet. Open ${where} and replace the placeholder text with your Facebook cookie JSON.`);
+    } else if (e && e.code === "ENOENT") {
+      log.warn("APPSTATE", `account.txt is missing. Create ${where} and paste your Facebook cookie JSON into it.`);
+    } else {
+      log.warn("APPSTATE", `Could not read account.txt: ${e && e.message ? e.message : e}`);
+    }
+    return;
   }
   changeFbStateByCode = true;
   (function _0x3592ba(_0x812929) {

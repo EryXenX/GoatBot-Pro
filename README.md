@@ -79,9 +79,9 @@ node index.js
 
 Add your Facebook cookies to `account.txt` (JSON array format from EditThisCookie), then configure `config.json`.
 
-`account.txt` is deliberately not in the repo — it is in `.gitignore` so a real
-session never gets committed. Create the file yourself; the bot reads it at
-startup and refuses to log in without it.
+The repo ships `account.txt` with placeholder text in it, so you always know
+which file to paste into. Replace that text with your cookie JSON — the bot
+cannot log in while the placeholder is still there.
 
 `npm install` pulls the Facebook Chat API from npm — nothing to patch, clone, or
 build by hand. The bot runs on
