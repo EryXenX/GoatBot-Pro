@@ -83,6 +83,20 @@ The repo ships `account.txt` with placeholder text in it, so you always know
 which file to paste into. Replace that text with your cookie JSON — the bot
 cannot log in while the placeholder is still there.
 
+Because the file is tracked, it is easy to commit your own cookies by accident.
+This repo includes a hook that rejects that:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+After that, `git add account.txt` with real cookies inside is refused. To stop
+git from showing the file as modified once you have pasted your cookies:
+
+```bash
+git update-index --assume-unchanged account.txt
+```
+
 `npm install` pulls the Facebook Chat API from npm — nothing to patch, clone, or
 build by hand. The bot runs on
 [`@eryxenxdev/fca-v2`](https://www.npmjs.com/package/@eryxenxdev/fca-v2)
