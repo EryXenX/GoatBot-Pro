@@ -63,5 +63,10 @@
   "bugs": {
     "url": "https://github.com/ntkhang03/Goat-Bot-V2/issues"
   },
-  "homepage": "https://github.com/ntkhang03/Goat-Bot-V2#readme"
+  "homepage": "https://github.com/ntkhang03/Goat-Bot-V2#readme",
+  "allowScripts": {
+    "bcrypt": true,
+    "canvas": true,
+    "sqlite3": true
+  }
 }

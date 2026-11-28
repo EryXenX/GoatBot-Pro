@@ -79,10 +79,31 @@ node index.js
 
 Add your Facebook cookies to `account.txt` (JSON array format from EditThisCookie), then configure `config.json`.
 
+`account.txt` is deliberately not in the repo — it is in `.gitignore` so a real
+session never gets committed. Create the file yourself; the bot reads it at
+startup and refuses to log in without it.
+
 `npm install` pulls the Facebook Chat API from npm — nothing to patch, clone, or
 build by hand. The bot runs on
 [`@eryxenxdev/fca-v2`](https://www.npmjs.com/package/@eryxenxdev/fca-v2)
 (`^1.0.2`), declared in `package.json`.
+
+### If a native module fails to load
+
+`sqlite3`, `canvas` and `bcrypt` compile native code during install. Recent npm
+versions (12+) skip those build scripts unless the package is allow-listed, and
+the bot then dies on `Could not locate the bindings file`. This repo already
+allow-lists them in `package.json` under `allowScripts`, so a normal
+`npm install` is enough.
+
+If you still hit the error — for example after npm asks you to approve scripts
+interactively — run:
+
+```bash
+npm rebuild sqlite3 canvas bcrypt
+```
+
+Verify with `node -e "require('sqlite3')"` — silence means it works.
 
 ---
 
