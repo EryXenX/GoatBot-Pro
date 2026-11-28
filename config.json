@@ -15,14 +15,14 @@
   "nickNameBot": "𝙃𝙞𝙣𝙖𝙏'𝙖 𝙐𝙯𝙪𝙢𝙖𝙆'𝙞𝙞 ᯓᡣ𐭩",
   "prefix": "/",
   "enableTypingIndicator": true,
-  "notesTypingIndicator": "true = show 'is typing...' for the humanizer delay before replying | false = reply instantly, no typing shown",
+  "notesTypingIndicator": "true = show 'is typing...' while the humanizer delay runs | false = skip the typing indicator but still wait delayMs. To reply with no delay at all, set humanizer.enable = false.",
   "humanizer": {
     "enable": true,
     "delayMs": 1000,
     "cooldownMs": 5500,
     "perCommand": true,
     "maxPerMinute": 20,
-    "notes": "delayMs = how long the bot waits (and shows typing) before replying to a command. cooldownMs = min gap before the SAME command can run again in a thread. perCommand = true keys that cooldown per command, so different commands (/pp then /uid) all run back-to-back while the same command repeated is dropped; false reverts to a single per-thread cooldown that drops every command in the window. maxPerMinute = global accepted-command cap. Set enable=false to reply instantly with no delay."
+    "notes": "delayMs = how long the bot waits before replying to a command; the typing indicator lasts exactly this long. cooldownMs = min gap before the SAME command can run again in a thread. perCommand = true keys that cooldown per command, so different commands (/pp then /uid) all run back-to-back while the same command repeated is dropped; false reverts to a single per-thread cooldown. maxPerMinute = global accepted-command cap. typing = show the typing indicator during the delay (omit it and enableTypingIndicator is used instead). Set enable = false to reply instantly with no delay and no typing."
   },
   "noPrefix": {
     "enable": true,

@@ -261,6 +261,9 @@ module.exports = {
 							reactDelayMs: config.humanizer.delayMs,
 							cooldownMs: config.humanizer.cooldownMs,
 							maxPerMinute: config.humanizer.maxPerMinute,
+							// The typing toggle lives at the top level, so it has to be
+							// sent explicitly or setOptions keeps the listener's value.
+							typing: config.enableTypingIndicator !== false,
 							perCommand: config.humanizer.perCommand !== false
 						});
 						h.enabled = true;

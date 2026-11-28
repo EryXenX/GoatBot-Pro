@@ -11,6 +11,11 @@ function clampInt(value, min, max, fallback) {
 
 function buildHumanizeOptions(config) {
         const h = (config && config.humanizer) || {};
+        // `enableTypingIndicator` predates the humanizer and still lives at the top
+        // level, so read it there; `humanizer.typing` wins when a host sets both.
+        const typing = h.typing !== undefined
+                ? h.typing !== false
+                : (config && config.enableTypingIndicator) !== false;
         const enabled = h.enable !== false;
         // fca drops the middleware entirely when disabled, which is what
         // enable=false should mean: reply instantly, no delay, no typing.
@@ -30,7 +35,7 @@ function buildHumanizeOptions(config) {
                 perCommand: h.perCommand !== false,
                 // These control how the reply reads, not when it is allowed to
                 // run, so a host that never mentions them keeps the defaults.
-                typing: h.typing !== false,
+                typing,
                 commandOnly: h.commandOnly !== false
         };
 }
