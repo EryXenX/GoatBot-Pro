@@ -1,4 +1,4 @@
-// Maps the bot's `humanizer` config block onto @eryxenx/fca's `humanize`
+// Maps the bot's `humanizer` config block onto @eryxenxdev/fca-v2's `humanize`
 // login option. The delay doubles as the typing-indicator window inside fca:
 // it shows "is typing..." for exactly the time it waits before letting the
 // command through, so the two can never drift apart.
@@ -27,7 +27,41 @@ function buildHumanizeOptions(config) {
                 perThread: h.perThread !== false,
                 // Cooldown is keyed per command name, so "/pp" then "/uid" back to
                 // back both run while the same command repeated is still dropped.
-                perCommand: h.perCommand !== false
+                perCommand: h.perCommand !== false,
+                // These control how the reply reads, not when it is allowed to
+                // run, so a host that never mentions them keeps the defaults.
+                typing: h.typing !== false,
+                commandOnly: h.commandOnly !== false
+        };
+}
+
+// The same test handlerEvents.js runs before it executes a command: the thread
+// prefix (or the global one), or - when noPrefix is on and the sender is an
+// admin - a bare command name. fca cannot know any of that, so it asks here
+// instead of guessing that "/" and "!" start a command.
+function buildCommandDetector() {
+        return event => {
+                const GoatBot = global.GoatBot;
+                const config = GoatBot && GoatBot.config;
+                if (!config || !event || typeof event.body !== "string") return false;
+                const body = event.body;
+                if (!body) return false;
+
+                let prefix = config.prefix || "";
+                if (event.threadID) {
+                        const threadData = (global.db?.allThreadData || []).find(t => String(t.threadID) === String(event.threadID));
+                        if (threadData && threadData.data && threadData.data.prefix) prefix = threadData.data.prefix;
+                }
+                if (prefix && body.startsWith(prefix)) return true;
+
+                if (config.noPrefix?.enable !== true) return false;
+                const admins = config.adminBot || [];
+                if (!admins.includes(event.senderID)) return false;
+                const head = body.trim().split(/ +/)[0].toLowerCase();
+                if (!head) return false;
+                const commands = GoatBot.commands;
+                if (!commands) return false;
+                return commands.has(head) || commands.has(GoatBot.aliases?.get(head));
         };
 }
 
@@ -45,10 +79,58 @@ function applyHumanizerToApi(api, config) {
                 }
                 humanizer.setOptions(opts);
                 humanizer.enabled = true;
+                // Which command a reply or reaction will run lives in GoatBot's own
+                // maps, under the quoted message ID. Without this the cooldown keyed
+                // on null for every prefix-less event, so unrelated answers in one
+                // thread cancelled each other.
+                humanizer.setCommandResolver(event => {
+                        if (!event) return null;
+                        if (event.type === "message_reaction") {
+                                const entry = global.GoatBot?.onReaction?.get(event.messageID);
+                                return entry?.commandName || null;
+                        }
+                        if (event.type === "message_reply") {
+                                const quoted = event.messageReply?.messageID;
+                                const entry = quoted ? global.GoatBot?.onReply?.get(quoted) : null;
+                                return entry?.commandName || null;
+                        }
+                        return null;
+                });
+
                 return true;
         } catch {
                 return false;
         }
 }
 
-module.exports = { buildHumanizeOptions, applyHumanizerToApi };
+// A reply or a reaction carries no prefix, so the prefix rule cannot tell whether
+// fca should open a typing window: the answer is registered in GoatBot's own
+// maps, keyed by the quoted message ID. Handing those lookups to the humanizer
+// means typing is shown exactly when an answer really follows.
+function applyHumanizerDetectors(api) {
+        try {
+                const humanizer = api && typeof api.getHumanizer === "function" ? api.getHumanizer() : null;
+                if (!humanizer || typeof humanizer.setReplyDetector !== "function") return false;
+
+                humanizer.setCommandDetector(buildCommandDetector());
+
+                humanizer.setReplyDetector(event => {
+                        const map = global.GoatBot && global.GoatBot.onReply;
+                        const quoted = event && event.messageReply && event.messageReply.messageID;
+                        if (!map || !quoted) return false;
+                        return map.has(quoted);
+                });
+
+                humanizer.setReactionDetector(event => {
+                        const map = global.GoatBot && global.GoatBot.onReaction;
+                        if (!map || !event || !event.messageID) return false;
+                        return map.has(event.messageID);
+                });
+
+                return true;
+        } catch {
+                return false;
+        }
+}
+
+module.exports = { buildHumanizeOptions, buildCommandDetector, applyHumanizerToApi, applyHumanizerDetectors };

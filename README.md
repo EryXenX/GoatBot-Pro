@@ -12,7 +12,7 @@
 ![Node](https://img.shields.io/badge/Node.js-20.x-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)
 ![Base](https://img.shields.io/badge/Based_on-Goat_Bot_V2-FF6B6B?style=for-the-badge&logo=github&logoColor=white)
 ![Fork](https://img.shields.io/badge/Fork_by-EryXenX-6E40C9?style=for-the-badge&logo=github&logoColor=white)
-![FCA](https://img.shields.io/badge/FCA-%40eryxenx%2Ffca-0E7C86?style=for-the-badge&logoColor=white)
+![FCA](https://img.shields.io/badge/FCA-%40eryxenxdev%2Ffca--v2-0E7C86?style=for-the-badge&logoColor=white)
 
 </div>
 
@@ -24,7 +24,7 @@ Assalamu Alaikum! **GoatBot-Pro** is an enhanced fork of [Goat Bot V2](https://g
 
 | Feature | Description |
 |---|---|
-| 🔌 **Custom FCA** | Uses `@eryxenx/fca` — patched fork with bug fixes and stability improvements |
+| 🔌 **Custom FCA** | Uses [`@eryxenxdev/fca-v2`](https://www.npmjs.com/package/@eryxenxdev/fca-v2) — a from-scratch Facebook Chat API, built for this bot |
 | ⚙️ **Handler Improvements** | No-prefix system for bot admins, smart command suggestion |
 | 🌐 **Multi-Language** | Supports EN, BN, HI, TL, AR, VI |
 | 🎨 **UI Overhaul** | Redesigned message templates with clean formatting |
@@ -78,6 +78,11 @@ node index.js
 ```
 
 Add your Facebook cookies to `account.txt` (JSON array format from EditThisCookie), then configure `config.json`.
+
+`npm install` pulls the Facebook Chat API from npm — nothing to patch, clone, or
+build by hand. The bot runs on
+[`@eryxenxdev/fca-v2`](https://www.npmjs.com/package/@eryxenxdev/fca-v2)
+(`^1.0.2`), declared in `package.json`.
 
 ---
 
@@ -278,7 +283,7 @@ only connects once, at login).
 
 ## ◈ Command Anti-Spam (Humanizer)
 
-Every command reply goes through `@eryxenx/fca`'s built-in humanizer —
+Every command reply goes through `@eryxenxdev/fca-v2`'s built-in humanizer —
 the bot waits a delay before replying to a command, shows the typing
 indicator for exactly that window, and enforces a per-thread cooldown so
 command spam gets dropped instead of flooding replies. Plain chat
@@ -317,8 +322,13 @@ This applies automatically to:
   "reply with a number" menus
 
 No setup needed on the GoatBot side — it's active as soon as the bot logs
-in. See `@eryxenx/fca`'s own README for configuration options
-(`reactDelayMs`, `cooldownMs`, `maxPerMinute`, disabling it entirely, etc.).
+in, and it follows the prefix you actually configured. Change `config.prefix`
+to `!` and only `!help` opens a typing window; `/help` does not. A bot admin
+typing a bare command (no prefix) still gets the window. Nothing in fca hardcodes
+a list of "command characters" any more, so a prefix the bot does not use can
+never trigger a reply delay. See [`@eryxenxdev/fca-v2`'s README](https://www.npmjs.com/package/@eryxenxdev/fca-v2)
+for the full option list (`reactDelayMs`, `cooldownMs`, `maxPerMinute`, disabling
+it entirely, etc.).
 
 ---
 

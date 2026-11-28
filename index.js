@@ -18,7 +18,58 @@
  */
 
 const { spawn } = require("child_process");
+const fs = require("fs");
+const path = require("path");
 const log = require("./logger/log.js");
+
+// Two live instances share one Facebook session, so both receive every message
+// and the bot answers twice. That happens easily on a host that restarts the
+// process while the old one is still attached to the socket. Keep a pid lock in
+// the project root and refuse to start when the recorded pid is still alive.
+const LOCK_FILE = path.join(__dirname, ".bot.pid");
+
+function readLivePid() {
+        try {
+                const pid = parseInt(fs.readFileSync(LOCK_FILE, "utf8").trim(), 10);
+                if (!Number.isFinite(pid) || pid <= 0) return null;
+                process.kill(pid, 0);
+                return pid;
+        } catch {
+                return null;
+        }
+}
+
+function acquireLock() {
+        const live = readLivePid();
+        if (live && live !== process.pid) {
+                log.err(
+                        "STARTUP",
+                        `Another instance is already running (pid ${live}). Stop it first: kill ${live}`
+                );
+                return false;
+        }
+        try {
+                fs.writeFileSync(LOCK_FILE, String(process.pid));
+        } catch {
+                // A read-only filesystem is not a reason to refuse to boot.
+                return true;
+        }
+        const release = () => {
+                try {
+                        if (parseInt(fs.readFileSync(LOCK_FILE, "utf8").trim(), 10) === process.pid) {
+                                fs.unlinkSync(LOCK_FILE);
+                        }
+                } catch {
+                        // Already gone.
+                }
+        };
+        process.on("exit", release);
+        process.on("SIGINT", () => process.exit(0));
+        process.on("SIGTERM", () => process.exit(0));
+        return true;
+}
+
+if (!acquireLock()) process.exit(1);
 
 // Exit code 2 means "restart me" (listen error / session problem). Blindly
 // restarting on every such exit is what turns a temporary Facebook block into a
@@ -39,6 +90,30 @@ function startProject() {
 		cwd: __dirname,
 		stdio: "inherit"
 	});
+
+	// The child holds the MQTT socket. If this supervisor dies first (a deploy
+	// restart, a kill of the parent pid) the child keeps answering messages as a
+	// second, invisible bot — which reads as "the bot replies twice". Take it
+	// down with us.
+	let childExited = false;
+	child.on("exit", () => {
+		childExited = true;
+	});
+	const killChild = () => {
+		if (childExited || !child.pid) return;
+		try {
+			child.kill("SIGTERM");
+		}
+		catch {
+			// Already gone.
+		}
+	};
+	for (const signal of ["exit", "SIGINT", "SIGTERM"]) {
+		process.on(signal, () => {
+			killChild();
+			if (signal !== "exit") process.exit(0);
+		});
+	}
 
 	child.on("close", (code) => {
 		if (code != 2) return;

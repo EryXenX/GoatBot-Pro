@@ -11,7 +11,7 @@ const path = require('path');
 const readline = require('readline');
 const fs = require("fs-extra");
 const toptp = require("totp-generator");
-const login = require("@eryxenx/fca");
+const login = require("@eryxenxdev/fca-v2");
 const qr = new (require("qrcode-reader"))();
 const Canvas = require('canvas');
 const https = require('https');
@@ -44,7 +44,7 @@ const {
 } = require("fs-extra");
 const handlerWhenListenHasError = require("./handlerWhenListenHasError.js");
 const checkLiveCookie = require("./checkLiveCookie.js");
-const { buildHumanizeOptions, applyHumanizerToApi } = require("./humanizerOptions.js");
+const { buildHumanizeOptions, applyHumanizerToApi, applyHumanizerDetectors } = require("./humanizerOptions.js");
 const {
   callbackListenTime,
   storage5Message
@@ -561,8 +561,8 @@ async function startBot(_0x3cad9e) {
     await stopListening();
   }
   log.info("LOGIN FACEBOOK", getText("login", "currentlyLogged"));
-  const fcaVersion = (() => { try { return JSON.parse(require("fs").readFileSync(require.resolve("@eryxenx/fca").replace(/index\.js$/, "package.json"), "utf8")).version; } catch { return "unknown"; } })();
-  log.info("FCA", `@eryxenx/fca v${fcaVersion}`);
+  const fcaVersion = (() => { try { return JSON.parse(require("fs").readFileSync(require.resolve("@eryxenxdev/fca-v2").replace(/index\.js$/, "package.json"), "utf8")).version; } catch { return "unknown"; } })();
+  log.info("FCA", `@eryxenxdev/fca-v2 v${fcaVersion}`);
   try {
     var _0x41cca2 = path.join(process.cwd(), "account.txt");
     var _0x11ae53 = fs.readFileSync(_0x41cca2, 'utf8');
@@ -613,10 +613,10 @@ async function startBot(_0x3cad9e) {
         log.warn("SESSION GUARD", "Could not start: " + (sgErr.message || sgErr));
       }
 
-      // ✅ E2EE — auto-connected inside @eryxenx/fca (loginHelper.js) already;
+      // ✅ E2EE — auto-connected inside @eryxenxdev/fca-v2 (loginHelper.js) already;
       // calling connectE2EE() again here would open a second, redundant
       // connection on the same bridge and can race with the listener that
-      // @eryxenx/fca already wired into api.listenMqtt. Nothing to do here.
+      // @eryxenxdev/fca-v2 already wired into api.listenMqtt. Nothing to do here.
       if (_0x4d5048.e2ee && typeof _0x4d5048.e2ee.isConnected === "function") {
         log.info("E2EE", _0x4d5048.e2ee.isConnected() ? "Signal Protocol connected" : "Not connected yet (non-fatal)");
       }
@@ -951,6 +951,9 @@ async function startBot(_0x3cad9e) {
       // The humanizer instance is created inside listenMqtt, so sync the
       // current config onto it now (and after every listener restart below).
       applyHumanizerToApi(_0x4d5048, global.GoatBot.config);
+      // A reply or reaction has no prefix, so the humanizer needs GoatBot's
+      // own lookups to know whether an answer will follow.
+      applyHumanizerDetectors(_0x4d5048);
       if (global.GoatBot.config.serverUptime.enable == true && !global.GoatBot.config.dashBoard?.['enable'] && !global.serverUptimeRunning) {
         const _0x155439 = require("http");
         const _0x14ff60 = require('express');
@@ -994,6 +997,9 @@ async function startBot(_0x3cad9e) {
             await sleep(0x3e8);
             global.GoatBot.Listening = _0x4d5048.listenMqtt(_0xb703d8());
             applyHumanizerToApi(_0x4d5048, global.GoatBot.config);
+            // A reply or reaction has no prefix, so the humanizer needs GoatBot's
+            // own lookups to know whether an answer will follow.
+            applyHumanizerDetectors(_0x4d5048);
             log.info('LISTEN_MQTT', getText('login', 'restartListenMessage2'));
           } catch (_0x5e1259) {
             log.err('LISTEN_MQTT', getText('login', "restartListenMessageError"), _0x5e1259);
