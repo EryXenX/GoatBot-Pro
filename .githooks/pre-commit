@@ -1,0 +1,32 @@
+#!/bin/sh
+# Blocks a commit that would publish real Facebook session cookies.
+#
+# account.txt is tracked on purpose: the placeholder tells a new clone which file
+# to paste into. That makes it easy to commit your own cookies by accident, so
+# refuse any staged version that parses as cookie JSON.
+#
+# Enable once per clone: git config core.hooksPath .githooks
+
+staged=$(git diff --cached --name-only --diff-filter=ACMR -- account.txt)
+[ -z "$staged" ] && exit 0
+
+blob=$(git show ":$staged" 2>/dev/null | tr -d '[:space:]')
+
+# Real cookie exports are JSON arrays of {"key": ..., "value": ...} objects.
+case "$blob" in
+\[*\"key\"*\"value\"*)
+	cat >&2 <<'EOF'
+Refusing to commit account.txt: it parses as cookie JSON, so this would publish
+a live Facebook session.
+
+Restore the placeholder instead:
+    git checkout -- account.txt
+
+Then keep the real cookies only in the working tree (git update-index
+--assume-unchanged account.txt silences the "modified" notice).
+EOF
+	exit 1
+	;;
+esac
+
+exit 0
